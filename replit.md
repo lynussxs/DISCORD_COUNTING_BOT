@@ -1,45 +1,49 @@
-# [Project name]
+# Discord Counting Bot
 
-_Replace the heading above with the project's name, and this line with one sentence describing what this app does for users._
+Bot đếm số cho Discord Server với dashboard web realtime, viết bằng Python (Flask + discord.py).
 
 ## Run & Operate
 
-- `pnpm --filter @workspace/api-server run dev` — run the API server (port 5000)
-- `pnpm run typecheck` — full typecheck across all packages
-- `pnpm run build` — typecheck + build all packages
-- `pnpm --filter @workspace/api-spec run codegen` — regenerate API hooks and Zod schemas from the OpenAPI spec
-- `pnpm --filter @workspace/db run push` — push DB schema changes (dev only)
-- Required env: `DATABASE_URL` — Postgres connection string
+- `python3 main.py` — chạy web server + Discord bot (cổng 5000)
+- Required secret: `DISCORD_TOKEN` — Token Discord Bot (thêm trong tab Secrets)
 
 ## Stack
 
-- pnpm workspaces, Node.js 24, TypeScript 5.9
-- API: Express 5
-- DB: PostgreSQL + Drizzle ORM
-- Validation: Zod (`zod/v4`), `drizzle-zod`
-- API codegen: Orval (from OpenAPI spec)
-- Build: esbuild (CJS bundle)
+- Python 3.12
+- Web: Flask 3.x (phục vụ dashboard HTML + REST API)
+- Bot: discord.py 2.x (slash commands, event handling)
+- Storage: `data.json` (lưu trạng thái bền vững qua restart)
 
 ## Where things live
 
-_Populate as you build — short repo map plus pointers to the source-of-truth file for DB schema, API contracts, theme files, etc._
+- `main.py` — entrypoint: Flask server + khởi động bot trong background thread
+- `bot.py` — toàn bộ logic Discord bot (on_message, slash commands)
+- `data.json` — persistent state (current_number, last_user, counting_channel_id)
+- `public/index.html` — dashboard UI gaming style, poll /api/stats mỗi 3 giây
+- `requirements.txt` — discord.py, flask
+- `pyproject.toml` — uv/pip project config
 
 ## Architecture decisions
 
-_Populate as you build — non-obvious choices a reader couldn't infer from the code (3-5 bullets)._
+- Flask chạy trong **background thread** (daemon), Discord bot chạy ở main thread để giữ process sống.
+- `data.json` là source of truth cho cả web dashboard lẫn bot — không dùng DB để giữ đơn giản.
+- Bot chỉ xử lý số ở **kênh được chỉ định** (`counting_channel_id`) — phải dùng `/start` để kích hoạt.
+- Deployment target phải là **VM** (không phải autoscale) vì Discord bot cần luôn online.
 
 ## Product
 
-_Describe the high-level user-facing capabilities of this app once they exist._
+- **Dashboard web** (`/`): hiển thị trạng thái bot, số hiện tại, người đếm cuối — tự cập nhật 3 giây/lần.
+- **Discord bot**: nhận và kiểm tra số đếm, chặn đếm 2 lần liên tiếp, reset khi sai.
+- **Slash commands**: `/stats` (xem thống kê), `/start` (Admin — bắt đầu tại kênh hiện tại), `/stop` (Admin — dừng trò chơi).
 
 ## User preferences
 
-_Populate as you build — explicit user instructions worth remembering across sessions._
+- Giao diện dark gaming style với màu Discord blurple.
+- Comment code bằng tiếng Việt.
 
 ## Gotchas
 
-_Populate as you build — sharp edges, "always run X before Y" rules._
-
-## Pointers
-
-- See the `pnpm-workspace` skill for workspace structure, TypeScript setup, and package details
+- Khi publish, **phải chọn VM** (không phải Autoscale) trong Publishing UI — Discord bot cần always-on.
+- `/start` phải được gõ trong kênh muốn dùng để đếm — bot sẽ khóa vào kênh đó.
+- File `data.json` được ghi thẳng vào disk — trong môi trường Autoscale sẽ mất dữ liệu khi scale.
+- `DISCORD_TOKEN` lấy từ Secrets tab, không ghi vào code.
