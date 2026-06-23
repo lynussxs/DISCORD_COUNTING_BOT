@@ -37,6 +37,12 @@ def index():
     return send_from_directory(PUBLIC_DIR, "index.html")
 
 
+@app.route("/healthz")
+def healthz():
+    """Health check endpoint — Replit dùng để xác nhận web server đang hoạt động."""
+    return jsonify({"status": "ok"}), 200
+
+
 @app.route("/api/stats")
 def stats():
     """

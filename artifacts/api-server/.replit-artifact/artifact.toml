@@ -22,3 +22,6 @@ args = ["python3", "main.py"]
 
 [services.production.run.env]
 PORT = "8080"
+
+[services.production.health.startup]
+path = "/healthz"
