@@ -8,6 +8,7 @@ import json
 import os
 import discord
 from discord import app_commands
+from discord.ext import commands as ext_commands
 
 
 def load_data(data_file: str) -> dict:
@@ -35,18 +36,16 @@ def reset_count(data_file: str) -> None:
     })
 
 
-def create_bot(data_file: str) -> discord.ext.commands.Bot:
+def create_bot(data_file: str) -> ext_commands.Bot:
     """
     Tạo và trả về một instance Bot đã cấu hình đầy đủ.
     Tham số data_file: đường dẫn tuyệt đối đến data.json.
     """
-    from discord.ext import commands
-
     # Intents — cần bật Message Content Intent trên Developer Portal
     intents = discord.Intents.default()
     intents.message_content = True
 
-    bot = commands.Bot(command_prefix="!", intents=intents)
+    bot = ext_commands.Bot(command_prefix="!", intents=intents)
 
     # ── Sự kiện on_ready ───────────────────────────────────────────────────────
 
