@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bot Đếm Số | Discord Counting Bot</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Inter:wght@300;400;600&display=swap');
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:        #0b0d14;
+      --surface:   #13162199;
+      --border:    #5865f233;
+      --blurple:   #5865f2;
+      --green:     #23a55a;
+      --red:       #f23f43;
+      --yellow:    #f0b132;
+      --text:      #e3e5e8;
+      --muted:     #80848e;
+      --glow:      #5865f280;
+    }
+
+    html, body {
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Inter', sans-serif;
+      overflow-x: hidden;
+    }
+
+    /* Animated grid background */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(var(--border) 1px, transparent 1px),
+        linear-gradient(90deg, var(--border) 1px, transparent 1px);
+      background-size: 60px 60px;
+      z-index: 0;
+      animation: gridScroll 20s linear infinite;
+    }
+
+    @keyframes gridScroll {
+      0%   { background-position: 0 0; }
+      100% { background-position: 60px 60px; }
+    }
+
+    /* Radial glow */
+    body::after {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background: radial-gradient(ellipse 70% 60% at 50% 30%, #5865f215 0%, transparent 70%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .wrapper {
+      position: relative;
+      z-index: 1;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px 16px;
+      gap: 28px;
+    }
+
+    /* ── Header ── */
+    header {
+      text-align: center;
+    }
+
+    .logo {
+      font-size: 2.4rem;
+      margin-bottom: 4px;
+    }
+
+    header h1 {
+      font-family: 'Orbitron', sans-serif;
+      font-weight: 900;
+      font-size: clamp(1.4rem, 4vw, 2.2rem);
+      letter-spacing: 2px;
+      background: linear-gradient(135deg, #fff 30%, var(--blurple));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    header p {
+      color: var(--muted);
+      font-size: 0.85rem;
+      margin-top: 4px;
+      letter-spacing: 1px;
+    }
+
+    /* ── Status badge ── */
+    .status-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 20px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      backdrop-filter: blur(10px);
+      font-size: 0.9rem;
+      font-weight: 600;
+      letter-spacing: 0.5px;
+      transition: all 0.4s ease;
+    }
+
+    .status-badge.online {
+      border-color: var(--green);
+      color: var(--green);
+      box-shadow: 0 0 16px #23a55a40;
+    }
+
+    .status-badge.offline {
+      border-color: var(--red);
+      color: var(--red);
+    }
+
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: currentColor;
+    }
+
+    .status-badge.online .dot {
+      animation: pulse 1.6s ease-in-out infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; box-shadow: 0 0 0 0 #23a55a80; }
+      50%       { opacity: 0.7; box-shadow: 0 0 0 6px transparent; }
+    }
+
+    /* ── Card grid ── */
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 16px;
+      width: 100%;
+      max-width: 780px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 28px 24px;
+      backdrop-filter: blur(12px);
+      transition: border-color 0.3s, box-shadow 0.3s;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 2px;
+      background: linear-gradient(90deg, transparent, var(--blurple), transparent);
+      opacity: 0.6;
+    }
+
+    .card:hover {
+      border-color: var(--blurple);
+      box-shadow: 0 0 24px var(--glow);
+    }
+
+    .card-label {
+      font-size: 0.72rem;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 10px;
+    }
+
+    .card-value {
+      font-family: 'Orbitron', sans-serif;
+      font-size: clamp(2.4rem, 5vw, 3.2rem);
+      font-weight: 900;
+      color: #fff;
+      line-height: 1;
+      transition: transform 0.2s ease;
+    }
+
+    .card-value.bump {
+      transform: scale(1.08);
+    }
+
+    .card-value.big { color: var(--blurple); text-shadow: 0 0 30px var(--glow); }
+    .card-value.next { color: #c0c4f0; font-size: clamp(1.6rem, 3.5vw, 2.2rem); }
+
+    .card-sub {
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-top: 6px;
+    }
+
+    /* User card */
+    .card-user {
+      font-size: 1.1rem;
+      font-weight: 600;
+      color: #fff;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 2.4rem;
+    }
+
+    .avatar {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      background: var(--blurple);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1rem;
+      flex-shrink: 0;
+    }
+
+    /* ── Live feed label ── */
+    .live-label {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.75rem;
+      color: var(--muted);
+      letter-spacing: 1px;
+    }
+
+    .live-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--blurple);
+      animation: pulse2 2s ease-in-out infinite;
+    }
+
+    @keyframes pulse2 {
+      0%, 100% { opacity: 1; }
+      50%       { opacity: 0.3; }
+    }
+
+    /* ── Instruction box ── */
+    .instruction {
+      max-width: 500px;
+      text-align: center;
+      background: var(--surface);
+      border: 1px dashed var(--border);
+      border-radius: 12px;
+      padding: 18px 24px;
+      backdrop-filter: blur(8px);
+    }
+
+    .instruction p {
+      font-size: 0.85rem;
+      color: var(--muted);
+      line-height: 1.6;
+    }
+
+    .instruction strong { color: var(--text); }
+
+    /* ── Offline warning ── */
+    .offline-banner {
+      display: none;
+      max-width: 540px;
+      background: #f23f4315;
+      border: 1px solid #f23f4360;
+      border-radius: 12px;
+      padding: 14px 20px;
+      font-size: 0.84rem;
+      color: #f5a0a2;
+      text-align: center;
+      line-height: 1.6;
+    }
+
+    .offline-banner.visible { display: block; }
+
+    footer {
+      color: var(--muted);
+      font-size: 0.75rem;
+      text-align: center;
+      letter-spacing: 0.5px;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrapper">
+
+    <!-- Header -->
+    <header>
+      <div class="logo">🎮</div>
+      <h1>DISCORD COUNTING BOT</h1>
+      <p>Real-time dashboard · Tự động cập nhật mỗi 3 giây</p>
+    </header>
+
+    <!-- Status badge -->
+    <div class="status-badge offline" id="statusBadge">
+      <div class="dot"></div>
+      <span id="statusText">Đang kết nối…</span>
+    </div>
+
+    <!-- Offline warning -->
+    <div class="offline-banner" id="offlineBanner">
+      ⚠️ Bot đang offline. Hãy thêm <strong>DISCORD_TOKEN</strong> vào phần
+      <strong>Secrets</strong> của Replit rồi restart lại app.
+    </div>
+
+    <!-- Cards -->
+    <div class="cards">
+
+      <!-- Số hiện tại -->
+      <div class="card">
+        <div class="card-label">🔢 Số hiện tại</div>
+        <div class="card-value big" id="currentNumber">—</div>
+        <div class="card-sub">Đã đếm được trong server</div>
+      </div>
+
+      <!-- Số tiếp theo -->
+      <div class="card">
+        <div class="card-label">⏭️ Số tiếp theo</div>
+        <div class="card-value next" id="nextNumber">—</div>
+        <div class="card-sub">Gõ số này vào Discord để đếm</div>
+      </div>
+
+      <!-- Người đếm cuối -->
+      <div class="card" style="grid-column: 1 / -1;">
+        <div class="card-label">👤 Người đếm cuối cùng</div>
+        <div class="card-user" id="lastUser">
+          <div class="avatar">?</div>
+          <span>Chưa có ai đếm</span>
+        </div>
+        <div class="card-sub" style="margin-top: 10px;">Thành viên vừa đếm số gần nhất</div>
+      </div>
+
+    </div>
+
+    <!-- Instruction -->
+    <div class="instruction">
+      <p>
+        Vào bất kỳ kênh Discord nào và gõ số <strong id="hintNumber">1</strong> để bắt đầu!
+        Bot sẽ react <strong>❤️</strong> nếu đúng, hoặc reset về <strong>0</strong> nếu sai.
+        <br /><br />
+        Dùng <strong>/stats</strong> trong Discord để xem thống kê chi tiết.
+      </p>
+    </div>
+
+    <!-- Live indicator -->
+    <div class="live-label">
+      <div class="live-dot"></div>
+      LIVE · cập nhật mỗi 3 giây
+    </div>
+
+    <footer>Discord Counting Bot · Powered by Python + Flask + discord.py</footer>
+
+  </div>
+
+  <script>
+    const statusBadge  = document.getElementById('statusBadge');
+    const statusText   = document.getElementById('statusText');
+    const currentNum   = document.getElementById('currentNumber');
+    const nextNum      = document.getElementById('nextNumber');
+    const lastUser     = document.getElementById('lastUser');
+    const hintNumber   = document.getElementById('hintNumber');
+    const offlineBanner = document.getElementById('offlineBanner');
+
+    let prevNumber = null;
+
+    function bump(el) {
+      el.classList.remove('bump');
+      void el.offsetWidth; // reflow
+      el.classList.add('bump');
+      setTimeout(() => el.classList.remove('bump'), 220);
+    }
+
+    async function fetchStats() {
+      try {
+        const res  = await fetch('/api/stats');
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const data = await res.json();
+
+        // Status
+        if (data.bot_online) {
+          statusBadge.className = 'status-badge online';
+          statusText.textContent = 'Bot Đếm Số Online 🟢';
+          offlineBanner.classList.remove('visible');
+        } else {
+          statusBadge.className = 'status-badge offline';
+          statusText.textContent = 'Bot Đang Offline 🔴';
+          offlineBanner.classList.add('visible');
+        }
+
+        const current = data.current_number ?? 0;
+        const next    = current + 1;
+
+        // Animate number if changed
+        if (prevNumber !== null && prevNumber !== current) {
+          bump(currentNum);
+          bump(nextNum);
+        }
+        prevNumber = current;
+
+        currentNum.textContent = current.toLocaleString('vi-VN');
+        nextNum.textContent    = next.toLocaleString('vi-VN');
+        hintNumber.textContent = next;
+
+        // Last user
+        if (data.last_username) {
+          const initial = data.last_username.charAt(0).toUpperCase();
+          lastUser.innerHTML = `
+            <div class="avatar">${initial}</div>
+            <span>${escHtml(data.last_username)}</span>
+          `;
+        } else {
+          lastUser.innerHTML = `
+            <div class="avatar">?</div>
+            <span style="color:var(--muted)">Chưa có ai đếm</span>
+          `;
+        }
+
+      } catch (err) {
+        statusBadge.className = 'status-badge offline';
+        statusText.textContent = 'Không kết nối được server';
+      }
+    }
+
+    function escHtml(str) {
+      return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+    }
+
+    fetchStats();
+    setInterval(fetchStats, 3000);
+  </script>
+</body>
+</html>
